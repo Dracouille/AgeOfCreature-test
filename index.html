@@ -111,29 +111,59 @@ body {
 		</div>
 
 		<script>
-// index.pck est coupé en morceaux : GitHub refuse les fichiers de plus de 100 Mio
-const MORCEAUX = ["index.pck.0", "index.pck.1", "index.pck.2", "index.pck.3", "index.pck.4"], vraiFetch = window.fetch.bind(window);
+// index.pck est coupé en morceaux : GitHub refuse les fichiers de plus de 100 Mio.
+// Chaque morceau est compté : incomplet (réseau coupé, cache du téléphone abîmé), il est redemandé, et on reprend où on en était.
+const MORCEAUX = [["index.pck.da2de40462.0", 94371840], ["index.pck.d267634f3d.1", 94371840], ["index.pck.392023aee2.2", 94371840], ["index.pck.8e9a8193e1.3", 94371840], ["index.pck.f71354af1e.4", 19462536]], vraiFetch = window.fetch.bind(window);
+async function videCache(nom) {
+	if (!window.caches) return;
+	for (const k of await caches.keys()) nom ? await (await caches.open(k)).delete(nom) : await caches.delete(k);
+}
+async function echec(e) { // le moteur attendrait sans rien dire
+	console.error(e);
+	await videCache().catch(() => {});
+	if (e.message === 'absent' && !location.search.includes('maj=')) return location.replace('?maj=' + Date.now()); // une version plus récente est en ligne
+	const n = document.getElementById('status-notice');
+	n.textContent = 'Le téléchargement du jeu a été coupé. Vérifie ta connexion, puis recharge la page. Ta partie est gardée.';
+	n.style.display = 'block';
+}
 window.fetch = (u, o) => {
 	if (!/(^|\/)index\.pck$/.test(String(u && u.url || u))) return vraiFetch(u, o);
-	let i = 0, lecteur = null;
+	let i = 0, lecteur = null, donne = 0, lu = 0, essais = 0; // donne : octets du morceau déjà passés au moteur
 	return Promise.resolve(new Response(new ReadableStream({ async pull(c) {
 		for (;;) {
-			if (!lecteur) {
-				if (i === MORCEAUX.length) return c.close();
-				const r = await vraiFetch(MORCEAUX[i++], o);
-				if (!r.ok) throw new Error('Morceau absent : ' + r.url);
-				lecteur = r.body.getReader();
+			if (i === MORCEAUX.length) return c.close();
+			const [nom, taille] = MORCEAUX[i];
+			try {
+				if (!lecteur) {
+					const r = await vraiFetch(nom, essais ? { cache: 'reload' } : o);
+					if (r.status === 404) throw new Error('absent');
+					if (!r.ok) throw new Error(nom + ' : ' + r.status);
+					lecteur = r.body.getReader(); lu = 0;
+				}
+				const { done, value } = await lecteur.read();
+				if (done) {
+					if (lu !== taille) throw new Error(nom + ' : ' + lu + ' octets sur ' + taille);
+					i++; lecteur = null; donne = essais = 0;
+					continue;
+				}
+				const saute = donne - lu; lu += value.length;
+				if (lu > taille) throw new Error(nom + ' : trop long');
+				if (lu <= donne) continue;
+				donne = lu;
+				return c.enqueue(saute > 0 ? value.subarray(saute) : value);
+			} catch (e) {
+				lecteur = null;
+				if (e.message === 'absent' || ++essais > 4) { await echec(e); throw e; }
+				await videCache(nom).catch(() => {});
+				await new Promise((r) => setTimeout(r, 1000 * essais));
 			}
-			const { done, value } = await lecteur.read();
-			if (!done) return c.enqueue(value);
-			lecteur = null;
 		}
 	} })));
 };
 		</script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":396949912,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":396949896,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
