@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1798486160|75474233';
+const CACHE_VERSION = '1798490725|88959561';
 /** @type {string} */
 const CACHE_PREFIX = 'Age Of Creature-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
@@ -21,7 +21,7 @@ const CACHEABLE_FILES = ["index.wasm","index.pck.da2de40462.0","index.pck.d26763
 const FULL_CACHE = CACHED_FILES.concat(CACHEABLE_FILES);
 
 self.addEventListener('install', (event) => {
-	event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CACHED_FILES)));
+	event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CACHED_FILES.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -32,8 +32,8 @@ self.addEventListener('activate', (event) => {
 		}
 	).then(function () {
 		// Enable navigation preload if available.
-		return ('navigationPreload' in self.registration) ? self.registration.navigationPreload.enable() : Promise.resolve();
-	}));
+		return ('navigationPreload' in self.registration) ? self.registration.navigationPreload.disable() : Promise.resolve();
+	}).then(() => self.clients.claim()));
 });
 
 /**
@@ -102,7 +102,7 @@ self.addEventListener(
 		const isCacheable = FULL_CACHE.some((v) => v === local) || (base === referrer && base.endsWith(CACHED_FILES[0]));
 		if (isNavigate || isCacheable) {
 			event.respondWith((async () => {
-				// Try to use cache first
+				if (isNavigate) try { return ensureCrossOriginIsolationHeaders(await fetch(url, { cache: "no-store" })); } catch (e) { /* hors ligne */ }
 				const cache = await caches.open(CACHE_NAME);
 				if (isNavigate) {
 					// Check if we have full cache during HTML page request.
