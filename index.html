@@ -59,7 +59,7 @@ body {
 #status-splash.fullsize--true {
 	height: 100%;
 	width: 100%;
-	object-fit: contain;
+	object-fit: cover;
 }
 
 #status-splash.use-filter--false {
@@ -112,7 +112,7 @@ body {
 
 		<script>
 // index.pck est coupé en morceaux : GitHub refuse les fichiers de plus de 100 Mio
-const MORCEAUX = ["index.pck.0", "index.pck.1", "index.pck.2", "index.pck.3"], vraiFetch = window.fetch.bind(window);
+const MORCEAUX = ["index.pck.0", "index.pck.1", "index.pck.2", "index.pck.3", "index.pck.4"], vraiFetch = window.fetch.bind(window);
 window.fetch = (u, o) => {
 	if (!/(^|\/)index\.pck$/.test(String(u && u.url || u))) return vraiFetch(u, o);
 	let i = 0, lecteur = null;
@@ -133,7 +133,7 @@ window.fetch = (u, o) => {
 		</script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":367852516,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":396656784,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
